@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASTERVYN - Trang Quản Trị Chủ Shop</title>
+    <!-- Tải thư viện Firebase bản chuẩn chạy được mọi nơi -->
+    <script>
+        const base = ["https:", "", "www.gstatic" + ".com", "firebasejs", "10.12.2"].join("/");
+        ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"].forEach(file => {
+            document.write('<script src="' + base + '/' + file + '"><\/script>');
+        });
+    </script>
+
+
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f1f8; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1, h2 { color: #5a2a83; margin-top: 0; }
+        .login-box { max-width: 380px; margin: 60px auto; text-align: center; }
+        input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 1rem; }
+        button { background: #5a2a83; color: #fff; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #431d63; }
+        .btn-danger { background: #b71c1c; width: auto; padding: 6px 12px; font-size: 0.85rem; }
+        .btn-logout { background: #666; width: auto; padding: 8px 16px; float: right; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 15px; }
+        .card { border: 1px solid #eee; border-radius: 8px; padding: 12px; text-align: center; background: #fafafa; }
+        .card img { width: 100%; height: 220px; object-fit: cover; object-position: top; border-radius: 6px; }
+        .order-item { border: 1px solid #e0d4f0; background: #faf7ff; padding: 14px; border-radius: 8px; margin-bottom: 12px; }
+        .badge { background: #5a2a83; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.8rem; }
+        #admin-panel { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="login-section" class="container login-box">
+    <h1>ASTERVYN ADMIN</h1>
+    <p>Chỉ chủ shop mới có quyền đăng nhập</p>
+    <input type="email" id="admin-email" placeholder="Nhập Email chủ shop" />
+    <input type="password" id="admin-pass" placeholder="Nhập Mật khẩu" />
+    <button onclick="loginAdmin()">Đăng nhập quản lý</button>
+    <p id="login-error" style="color: red; font-size: 0.9rem;"></p>
+</div>
+
+<div id="admin-panel" class="container">
+    <button class="btn-logout" onclick="logoutAdmin()">Đăng xuất</button>
+    <h1>Quản lý Shop ASTERVYN</h1>
+    <hr />
+
+    <h2>1. Đăng mẫu váy mới lên web</h2>
+    <input type="text" id="prod-name" placeholder="Tên sản phẩm (VD: Đầm Dạ Hội Satin Hồng Ombre)" />
+    <input type="number" id="prod-price" placeholder="Giá bán VNĐ (VD: 1850000)" />
+    <input type="text" id="prod-discount" placeholder="Nhãn giảm giá (VD: -20% hoặc để trống)" />
+    <textarea id="prod-desc" rows="4" placeholder="Mô tả chi tiết sản phẩm (VD: Dựng gọng corset cúp ngực ôm sát, đính kết hoa 3D thủ công trên nền voan cao cấp, may đo chuẩn theo số đo 3 vòng...)" style="width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-family: Arial, sans-serif; font-size: 0.95rem;"></textarea>
+
+    <label style="font-size: 0.9rem; color: #555; display: block; margin-top: 6px;">Chọn ảnh váy từ máy tính/điện thoại:</label>
+    <input type="file" id="prod-image" accept="image/*" />
+    <button id="btn-upload" onclick="addProduct()">Đăng sản phẩm ngay</button>
+
+    <hr style="margin: 30px 0;" />
+
+    <h2>2. Danh sách váy đang hiển thị cho khách</h2>
+    <div id="product-list" class="grid">Đang tải sản phẩm...</div>
+
+    <hr style="margin: 30px 0;" />
+
+    <h2>3. Đơn hàng khách vừa đặt</h2>
+    <div id="order-list">Đang tải đơn hàng...</div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBY_OYAFXRUuVhfxk1Wyhli6kIVJ-TpWzk",
+        authDomain: ["astervyn-collection", "firebaseapp.com"].join("."),
+        projectId: "astervyn-collection",
+        storageBucket: "astervyn-collection.firebasestorage.app",
+        messagingSenderId: "1040556899490",
+        appId: "1:1040556899490:web:001d73c9e1e3b5f1116bfb",
+        measurementId: "G-14ENMGXFYV"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    auth.onAuthStateChanged((user) => {
+        if (user) {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('admin-panel').style.display = 'block';
+            loadProducts();
+            loadOrders();
+        } else {
+            document.getElementById('login-section').style.display = 'block';
+            document.getElementById('admin-panel').style.display = 'none';
+        }
+    });
+
+    function loginAdmin() {
+        const email = document.getElementById('admin-email').value.trim();
+        const pass = document.getElementById('admin-pass').value;
+        document.getElementById('login-error').textContent = "Đang kiểm tra...";
+        auth.signInWithEmailAndPassword(email, pass)
+            .then(() => {
+                document.getElementById('login-error').textContent = "";
+            })
+            .catch((err) => {
+                document.getElementById('login-error').textContent = "Lỗi đăng nhập: " + err.message;
+            });
+    }
+
+    function logoutAdmin() {
+        auth.signOut();
+    }
+
+    function compressImage(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxWidth = 700;
+                    const scale = Math.min(1, maxWidth / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.8));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+        async function addProduct() {
+        const name = document.getElementById('prod-name').value.trim();
+        const price = Number(document.getElementById('prod-price').value.replace(/\D/g, ''));
+        const discount = document.getElementById('prod-discount').value.trim();
+        const desc = document.getElementById('prod-desc').value.trim();
+        const fileInput = document.getElementById('prod-image');
+
+        if (!name || !price || !fileInput.files[0]) {
+            alert("Vui lòng nhập đủ tên váy, giá tiền và chọn 1 tấm ảnh!");
+            return;
+        }
+
+        const btn = document.getElementById('btn-upload');
+        btn.textContent = "Đang tải ảnh lên...";
+        btn.disabled = true;
+
+        try {
+            const compressedBase64 = await compressImage(fileInput.files[0]);
+            await db.collection("products").add({
+                name: name,
+                price: price,
+                discount: discount,
+                description: desc,
+                image: compressedBase64,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            alert("Đăng mẫu váy thành công!");
+            document.getElementById('prod-name').value = "";
+            document.getElementById('prod-price').value = "";
+            document.getElementById('prod-discount').value = "";
+            document.getElementById('prod-desc').value = "";
+            fileInput.value = "";
+            loadProducts();
+        } catch (e) {
+            alert("Lỗi khi đăng: " + e.message);
+        } finally {
+            btn.textContent = "Đăng sản phẩm ngay";
+            btn.disabled = false;
+        }
+    }
+
+
+    async function loadProducts() {
+        const listDiv = document.getElementById('product-list');
+        try {
+            const snap = await db.collection("products").orderBy("createdAt", "desc").get();
+            if (snap.empty) {
+                listDiv.innerHTML = "<p>Chưa có mẫu váy nào. Hãy đăng mẫu đầu tiên ở trên!</p>";
+                return;
+            }
+            listDiv.innerHTML = "";
+            snap.forEach((docSnap) => {
+                const item = docSnap.data();
+                listDiv.innerHTML += `
+                    <div class="card">
+                        <img src="${item.image}" alt="${item.name}" />
+                        <h4>${item.name}</h4>
+                        <p style="color:#5a2a83; font-weight:bold;">${item.price.toLocaleString()}₫</p>
+                        <button class="btn-danger" onclick="deleteProduct('${docSnap.id}')">Xóa mẫu này</button>
+                    </div>
+                `;
+            });
+        } catch (e) {
+            listDiv.innerHTML = "<p style='color:red;'>Lỗi tải sản phẩm: " + e.message + "</p>";
+        }
+    }
+
+    async function deleteProduct(id) {
+        if (confirm("Bạn chắc chắn muốn xóa mẫu váy này?")) {
+            await db.collection("products").doc(id).delete();
+            loadProducts();
+        }
+    }
+
+    async function loadOrders() {
+        const orderDiv = document.getElementById('order-list');
+        try {
+            const snap = await db.collection("orders").orderBy("createdAt", "desc").get();
+            if (snap.empty) {
+                orderDiv.innerHTML = "<p>Chưa có đơn hàng nào từ khách.</p>";
+                return;
+            }
+            orderDiv.innerHTML = "";
+            snap.forEach((docSnap) => {
+                const o = docSnap.data();
+                const itemsList = (o.items || []).map(i => `${i.name} (${i.price.toLocaleString()}₫)`).join(", ");
+                orderDiv.innerHTML += `
+                    <div class="order-item">
+                        <span class="badge">Đơn mới</span>
+                        <p><strong>Khách hàng:</strong> ${o.customerName || 'Chưa nhập'} - <strong>SĐT:</strong> ${o.customerPhone || 'Chưa nhập'}</p>
+                        <p><strong>Địa chỉ:</strong> ${o.customerAddress || 'Chưa nhập'}</p>
+                        <p><strong>Số đo 3 vòng:</strong> <span style="color:#b71c1c; font-weight:bold;">${o.measurements}</span></p>
+                        <p><strong>Sản phẩm đặt:</strong> ${itemsList}</p>
+                        <p><strong>Tổng tiền:</strong> ${(o.total || 0).toLocaleString()}₫</p>
+                        <button class="btn-danger" onclick="deleteOrder('${docSnap.id}')">Xóa đơn này</button>
+                    </div>
+                `;
+            });
+        } catch (e) {
+            orderDiv.innerHTML = "<p style='color:red;'>Lỗi tải đơn hàng: " + e.message + "</p>";
+        }
+    }
+
+    async function deleteOrder(id) {
+        if (confirm("Bạn chắc chắn muốn xóa đơn hàng này?")) {
+            await db.collection("orders").doc(id).delete();
+            loadOrders();
+        }
+    }
+
+</script>
+</body>
+</html>

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="oeY2NNZz34ZOzRHh-sfEsV8MRQRHjV16t0PJdNa8Cag" />
+    <title>ASTERVYN – Shop Thời Trang</title>
+  <!-- Tối ưu tìm kiếm Google (SEO) & Hiển thị đẹp khi chia sẻ link Zalo/Facebook -->
+  <meta name="description" content="ASTERVYN - Thời trang thiết kế, phụ kiện thủ công và đồ sơ sinh cao cấp vải xô sợi tre Bamboo mềm mịn, an toàn cho bé. Đặt hàng online nhanh chóng, cọc trước 30%." />
+  <meta name="keywords" content="ASTERVYN, chăn ủ sơ sinh, khăn ủ đón bé, vải xô sợi tre bamboo, túi rút cánh hoa, thời trang thiết kế" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://astervynwan.netlify.app" />
+
+  <!-- Thẻ hiển thị tiêu đề & mô tả đẹp khi gửi link qua Zalo, Messenger, Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ASTERVYN | Thời Trang Thiết Kế & Đồ Sơ Sinh Cao Cấp" />
+  <meta property="og:description" content="Chăn ủ đón bé vải xô sợi tre 70% Bamboo / 30% Cotton mềm mịn, thời trang thiết kế tinh tế. Xem mẫu và đặt hàng ngay!" />
+    <meta property="og:url" content="https://astervynwan.netlify.app" />
+
+
+
+    <!-- Tải thư viện Firebase bản chuẩn giống hệt bên admin.html -->
+    <script>
+        const base = ["https:", "", "www.gstatic" + ".com", "firebasejs", "10.12.2"].join("/");
+        ["firebase-app-compat.js", "firebase-firestore-compat.js"].forEach(file => {
+            document.write('<script src="' + base + '/' + file + '"><\/script>');
+        });
+    </script>
+
+    <style>
+        /* Gradient background for the whole page */
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #e0f7ff, #c8b6ff);
+            color: #333;
+        }
+        a { text-decoration: none; color: inherit; }
+        /* ---------- Navigation Bar ---------- */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: #ffffffdd;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        .navbar .logo { font-size: 1.5rem; font-weight: bold; color: #5a2a83; }
+        .navbar .search-box {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 20px;
+            position: relative;
+        }
+        .navbar input[type="search"] {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .navbar .cart {
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            color: #5a2a83;
+            background-color: #eeeeee;
+            border: 1px solid #cccccc;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+        .navbar .cart:hover {
+            background-color: #e0e0e0;
+        }
+
+        /* ---------- Banner ---------- */
+        .banner {
+            position: relative;
+            max-width: 1200px;
+            height: 420px;
+            margin: 24px auto;
+            border-radius: 20px;
+            overflow: hidden;
+            background: url('banner.jpg') center/cover no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        }
+        .banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+        }
+        .banner-content {
+            position: relative;
+            z-index: 1;
+        }
+        .banner-content h2 {
+            font-size: 2.5rem;
+            margin: 0;
+        }
+        .banner-content p {
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        /* ---------- Filter Bar ---------- */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: #fff;
+            margin-top: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .filter-bar .categories a {
+            margin-right: 15px;
+            color: #5a2a83;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .filter-bar .categories a.active {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        .filter-bar select {
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+
+        /* ---------- Product Grid ---------- */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 30px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .product-card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .product-card img {
+            width: 100%;
+            height: 350px;
+            object-fit: cover;
+            object-position: top;
+        }
+
+        .discount-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #ff5252;
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        .product-info {
+            flex: 1;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .product-info h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1rem;
+            color: #5a2a83;
+        }
+        .product-info .price {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .product-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        .product-buttons button {
+            flex: 1;
+            border: none;
+            padding: 8px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #fff;
+            transition: 0.2s;
+        }
+        .btn-add {
+            background: #5a2a83;
+        }
+        .btn-add:hover {
+            background: #461e68;
+        }
+        .btn-buy {
+            background: #b71c1c;
+        }
+        .btn-buy:hover {
+            background: #8e0000;
+        }
+
+                /* ---------- Hộp thoại Xem Chi Tiết Sản Phẩm ---------- */
+        .detail-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            z-index: 2500;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .detail-box {
+            background: #fff;
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .detail-close {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .detail-img-wrap {
+            flex: 1 1 300px;
+            background: #fafafa;
+        }
+        .detail-img-wrap img {
+            width: 100%;
+            height: 100%;
+            max-height: 450px;
+            object-fit: cover;
+            object-position: top;
+            display: block;
+        }
+        .detail-content {
+            flex: 1 1 320px;
+            padding: 25px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .detail-content h2 { margin: 0 0 10px 0; color: #5a2a83; font-size: 1.4rem; }
+        .detail-price { font-size: 1.25rem; font-weight: bold; color: #b71c1c; margin-bottom: 15px; }
+        .detail-desc {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #444;
+            white-space: pre-line;
+            margin-bottom: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 12px;
+        }
+        /* ---------- Footer ---------- */
+        .footer {
+            background: #2c2c2c;
+            color: #ddd;
+            padding: 30px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+        .footer .col {
+            flex: 1 1 300px;
+            margin: 10px;
+        }
+        .footer h4 {
+            margin-bottom: 15px;
+            color: #fff;
+        }
+        .footer a {
+            color: #bbb;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .footer .qr-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .footer .qr-popup img { width: 200px; height: auto; }
+        .footer .qr-popup button { margin-top: 10px; }
+
+        /* ---------- Hộp thoại Giỏ Hàng ---------- */
+        .cart-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        .cart-box {
+            background: #fff;
+            width: 90%;
+            max-width: 450px;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .cart-box h3 { margin-top: 0; color: #5a2a83; }
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .cart-total {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin: 15px 0;
+            text-align: right;
+            color: #d32f2f;
+        }
+        .cart-actions { display: flex; justify-content: flex-end; gap: 10px; }
+        .cart-actions button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-close { background: #ccc; color: #333; }
+        .btn-checkout { background: #5a2a83; color: #fff; }
+
+        /* ---------- Ô nhập số đo 3 vòng ---------- */
+        .measurements-box {
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px dashed #ccc;
+        }
+        .measurements-box label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #5a2a83;
+            font-size: 0.95rem;
+        }
+        .measurements-inputs {
+            display: flex;
+            gap: 10px;
+        }
+        .measurements-inputs input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+    </style>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBY_OYAFXRUuVhfxk1Wyhli6kIVJ-TpWzk",
+            authDomain: ["astervyn-collection", "firebaseapp.com"].join("."),
+            projectId: "astervyn-collection",
+            storageBucket: "astervyn-collection.firebasestorage.app",
+            messagingSenderId: "1040556899490",
+            appId: "1:1040556899490:web:001d73c9e1e3b5f1116bfb",
+            measurementId: "G-14ENMGXFYV"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let allProducts = [];
+        let cart = [];
+
+        async function loadStoreProducts() {
+            const grid = document.getElementById('product-grid');
+            try {
+                const snap = await db.collection("products").orderBy("createdAt", "desc").get();
+                allProducts = [];
+                snap.forEach((docSnap) => {
+                    allProducts.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                renderProducts(allProducts);
+            } catch (err) {
+                grid.innerHTML = '<p style="text-align:center;color:red;grid-column:1/-1;">Lỗi tải sản phẩm: ' + err.message + '</p>';
+            }
+        }
+
+        function renderProducts(list) {
+            const grid = document.getElementById('product-grid');
+            if (!list || list.length === 0) {
+                grid.innerHTML = '<p style="text-align:center;grid-column:1/-1;">Chưa có sản phẩm nào.</p>';
+                return;
+            }
+            grid.innerHTML = '';
+            list.forEach((item) => {
+                const badgeHtml = item.discount ? '<div class="discount-badge">' + item.discount + '</div>' : '';
+                grid.innerHTML +=
+                    '<article class="product-card">' +
+                        '<img src="' + item.image + '" alt="' + item.name + '" style="cursor:pointer;" onclick="openProductDetail(\'' + item.id + '\')" />' +
+                        badgeHtml +
+                        '<div class="product-info">' +
+                            '<h3 style="cursor:pointer;" onclick="openProductDetail(\'' + item.id + '\')">' + item.name + '</h3>' +
+                            '<div class="price">' + Number(item.price).toLocaleString('vi-VN') + '₫</div>' +
+                            '<div class="product-buttons">' +
+                                '<button class="btn-add" onclick="addToCart(this)">Thêm vào giỏ</button>' +
+                                '<button class="btn-buy" onclick="orderNow(this)">Đặt hàng</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</article>';
+            });
+        }
+
+        let currentDetailItem = null;
+
+        function openProductDetail(id) {
+            const item = allProducts.find(p => p.id === id);
+            if (!item) return;
+            currentDetailItem = item;
+            document.getElementById('detail-img').src = item.image;
+            document.getElementById('detail-title').textContent = item.name;
+            document.getElementById('detail-price').textContent = Number(item.price).toLocaleString('vi-VN') + '₫';
+            document.getElementById('detail-desc').textContent = item.description || 'Thiết kế độc quyền từ ASTERVYN. Hỗ trợ may đo chuẩn xác theo số đo 3 vòng của khách hàng.';
+            document.getElementById('detail-modal').style.display = 'flex';
+        }
+
+        function closeProductDetail() {
+            document.getElementById('detail-modal').style.display = 'none';
+        }
+
+        function addDetailToCart(openCheckout) {
+            if (!currentDetailItem) return;
+            cart.push({ name: currentDetailItem.name, price: Number(currentDetailItem.price) });
+            document.getElementById('cart-count').textContent = cart.length;
+            closeProductDetail();
+            if (openCheckout) {
+                renderCart();
+                document.getElementById('cart-modal').style.display = 'flex';
+            }
+        }
+
+
+        function handleFilterAndSort() {
+            const searchInput = document.getElementById('search-input');
+            const sortSelect = document.getElementById('sort-select');
+            const keyword = searchInput ? searchInput.value.toLowerCase().trim() : '';
+            const sortType = sortSelect ? sortSelect.value : 'default';
+
+            let result = allProducts.filter((p) => {
+                return (p.name || '').toLowerCase().includes(keyword);
+            });
+
+            if (sortType === 'price-asc') {
+                result.sort((a, b) => a.price - b.price);
+            } else if (sortType === 'price-desc') {
+                result.sort((a, b) => b.price - a.price);
+            }
+            renderProducts(result);
+        }
+
+        function addToCart(btn) {
+            const card = btn.closest('.product-card');
+            const name = card.querySelector('h3').textContent;
+            const priceText = card.querySelector('.price').textContent;
+            const price = parseInt(priceText.replace(/\D/g, ''), 10);
+
+            cart.push({ name, price });
+            document.getElementById('cart-count').textContent = cart.length;
+        }
+
+        function orderNow(btn) {
+            const card = btn.closest('.product-card');
+            const name = card.querySelector('h3').textContent;
+            const priceText = card.querySelector('.price').textContent;
+            const price = parseInt(priceText.replace(/\D/g, ''), 10);
+
+            cart.push({ name: name, price: price });
+            document.getElementById('cart-count').textContent = cart.length;
+
+            renderCart();
+            document.getElementById('cart-modal').style.display = 'flex';
+        }
+
+        function toggleCart() {
+            const modal = document.getElementById('cart-modal');
+            const isHidden = window.getComputedStyle(modal).display === 'none';
+            if (isHidden) {
+                renderCart();
+                modal.style.display = 'flex';
+            } else {
+                modal.style.display = 'none';
+            }
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total');
+            list.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                list.innerHTML = '<p style="color:#666; font-style:italic;">Giỏ hàng của bạn đang trống.</p>';
+            } else {
+                for (let i = 0; i < cart.length; i++) {
+                    const item = cart[i];
+                    total += item.price;
+                    list.innerHTML +=
+                        '<div class="cart-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:12px 0; border-bottom:1px solid #eee;">' +
+                            '<div style="flex:1; font-weight:500; color:#222; line-height:1.45;">' + item.name + '</div>' +
+                            '<div style="text-align:right; white-space:nowrap;">' +
+                                '<div style="font-weight:bold; color:#b71c1c;">' + item.price.toLocaleString('vi-VN') + '₫</div>' +
+                                '<button onclick="removeItem(' + i + ')" style="margin-top:4px; color:#888; font-size:0.82rem; border:none; background:none; cursor:pointer; text-decoration:underline; padding:0;">Xóa</button>' +
+                            '</div>' +
+                        '</div>';
+                }
+            }
+            totalEl.textContent = 'Tổng cộng: ' + total.toLocaleString('vi-VN') + '₫';
+        }
+
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            document.getElementById('cart-count').textContent = cart.length;
+            renderCart();
+        }
+
+        function toggleQR() {
+            const popup = document.getElementById('qr-popup');
+            const isHidden = window.getComputedStyle(popup).display === 'none';
+            popup.style.display = isHidden ? 'block' : 'none';
+        }
+
+        function validateMeasurement(input) {
+            let val = input.value.replace(/[^0-9.,]/g, '');
+            val = val.replace(/^[.,]+/, '');
+            let firstSepIndex = val.search(/[.,]/);
+            if (firstSepIndex !== -1) {
+                let beforeSep = val.slice(0, firstSepIndex + 1);
+                let afterSep = val.slice(firstSepIndex + 1).replace(/[.,]/g, '');
+                val = beforeSep + afterSep;
+            }
+            input.value = val;
+        }
+
+        async function checkout() {
+            if (cart.length === 0) {
+                alert('Giỏ hàng đang trống, bạn hãy chọn sản phẩm trước nhé!');
+                return;
+            }
+            const custName = document.getElementById('cust-name').value.trim();
+            const custPhone = document.getElementById('cust-phone').value.trim();
+            const custAddress = document.getElementById('cust-address').value.trim();
+            const v1 = document.getElementById('vong1').value.trim().replace(',', '.');
+            const v2 = document.getElementById('vong2').value.trim().replace(',', '.');
+            const v3 = document.getElementById('vong3').value.trim().replace(',', '.');
+            const cc = document.getElementById('chieucao').value.trim().replace(',', '.');
+            const paymentMethod = document.getElementById('payment-method').value;
+            const custNote = document.getElementById('cust-note').value.trim();
+
+            if (!custName || !custPhone || !custAddress) {
+                alert('Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!');
+                return;
+            }
+            if (!v1 || !v2 || !v3 || !cc || isNaN(v1) || isNaN(v2) || isNaN(v3) || isNaN(cc)) {
+                alert('Vui lòng nhập đầy đủ số đo 3 vòng và chiều cao hợp lệ (ví dụ: 85 - 64 - 92, cao 165)!');
+                return;
+            }
+
+            const btn = document.getElementById('btn-checkout');
+            btn.textContent = 'Đang gửi đơn...';
+            btn.disabled = true;
+
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            const fullMeasurements = v1 + ' - ' + v2 + ' - ' + v3 + ' cm | Cao: ' + cc + ' cm | TT: ' + paymentMethod + (custNote ? ' | Ghi chú: ' + custNote : '');
+
+            try {
+                await db.collection("orders").add({
+                    customerName: custName,
+                    customerPhone: custPhone,
+                    customerAddress: custAddress,
+                    measurements: fullMeasurements,
+                    paymentMethod: paymentMethod,
+                    note: custNote,
+                    items: cart,
+                    total: total,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+        const depositAmount = Math.round(total * 0.3);
+        const paymentNotice = paymentMethod.includes('30%')
+          ? 'Số tiền cần cọc trước (30%): ' + depositAmount.toLocaleString('vi-VN') + 'đ\n'
+          : 'Tổng tiền thanh toán chuyển khoản (100%): ' + total.toLocaleString('vi-VN') + 'đ\n';
+
+        alert(
+          'Đặt hàng thành công!\n' +
+          'Cảm ơn ' + custName + ', ASTERVYN đã nhận được đơn hàng.\n' +
+          paymentNotice +
+            'Shop sẽ sớm liên hệ với bạn để gửi thông tin chuyển khoản và xác nhận đơn nhé!'
+
+        );
+
+                cart = [];
+                document.getElementById('cart-count').textContent = '0';
+                toggleCart();
+            } catch (e) {
+                alert("Lỗi gửi đơn: " + e.message);
+            } finally {
+                btn.textContent = 'Xác nhận đặt hàng';
+                btn.disabled = false;
+            }
+        }
+
+
+
+        window.addEventListener('DOMContentLoaded', loadStoreProducts);
+    </script>
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo">ASTERVYN</div>
+        <div class="search-box">
+            <input type="search" id="search-input" placeholder="Tìm kiếm sản phẩm..." oninput="handleFilterAndSort()" />
+        </div>
+        <div class="cart" onclick="toggleCart()">Giỏ hàng (<span id="cart-count">0</span>)</div>
+    </header>
+
+    <section class="banner">
+        <div class="banner-content">
+            <h2>ASTERVYN COLLECTION</h2>
+            <p>Phong cách của bạn rất quan trọng.</p>
+        </div>
+    </section>
+
+    <nav class="filter-bar">
+        <div class="categories">
+            <a href="#" data-filter="all">Tất cả</a>
+            <a href="#" data-filter="ao">Áo</a>
+            <a href="#" data-filter="quan">Quần &amp; Váy</a>
+            <a href="#" data-filter="phukien">Phụ kiện</a>
+        </div>
+        <div class="sort">
+            <label for="sort-select">Sắp xếp: </label>
+            <select id="sort-select" onchange="handleFilterAndSort()">
+                <option value="default">Mặc định</option>
+                <option value="price-asc">Giá tăng dần</option>
+                <option value="price-desc">Giá giảm dần</option>
+            </select>
+        </div>
+    </nav>
+
+    <section id="product-grid" class="product-grid">
+        <p style="text-align:center; grid-column:1/-1;">Đang tải sản phẩm...</p>
+    </section>
+
+    <footer class="footer" style="background: #1a1625; color: #e2e0e8; padding: 50px 8%; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; border-top: 1px solid rgba(255,255,255,0.08);">
+        <div>
+            <h3 style="color: #fff; font-size: 1.4rem; letter-spacing: 2px; margin: 0 0 12px 0;">ASTERVYN</h3>
+            <p style="color: #b5b0c4; line-height: 1.6; font-size: 0.95rem; margin: 0 0 18px 0;">
+                Tôn vinh phong cách mọi lứa tuổi.
+            </p>
+
+            <button onclick="toggleQR()" style="background: #5a2a83; color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 18px; display: inline-block;">
+                Quét mã QR Zalo tư vấn
+            </button>
+            <div id="qr-popup" class="qr-popup" style="z-index: 3000; text-align: center; padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.4);">
+                <p style="color: #5a2a83; font-weight: bold; margin: 0 0 12px 0; font-size: 1rem;">Quét mã Zalo để được tư vấn</p>
+                <img src="QR.jpg" alt="QR Zalo ASTERVYN" style="width: 220px; height: 220px; object-fit: contain; border-radius: 8px; border: 1px solid #eee;" />
+                <br />
+                <button onclick="toggleQR()" style="margin-top: 14px; padding: 8px 24px; background: #5a2a83; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Đóng</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.95rem;">
+                <a href="#" style="color: #d0cbe0; margin: 0;">Bảng chọn Size chuẩn</a>
+                <a href="javascript:void(0)" onclick="document.getElementById('story-modal').style.display='flex'" style="color: #d0cbe0; margin: 0;">Câu chuyện thương hiệu</a>
+
+            </div>
+        </div>
+
+        <div>
+            <h4 style="color: #fff; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 18px 0;">Chính sách &amp; Hỗ trợ</h4>
+            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.95rem; color: #b5b0c4;">
+                <span>May đo chuẩn xác theo số đo 3 vòng</span>
+                <span>Hỗ trợ chỉnh sửa phom dáng tận tâm</span>
+                <span>Cọc trước 30% / Chuyển khoản ngân hàng</span>
+                <span>Giao hàng toàn quốc &amp; Hộp đựng cao cấp</span>
+                <span>Bảo mật thông tin khách hàng – Zero-Leak</span>
+
+            </div>
+        </div>
+
+        <div>
+            <h4 style="color: #fff; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 18px 0;">Liên hệ &amp; Tư vấn</h4>
+            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.95rem; color: #b5b0c4;">
+                <p style="margin: 0;">Email liên hệ: <a href="mailto:astervynwan@gmail.com" style="display: inline; color: #fff; text-decoration: underline;">astervynwan@gmail.com</a></p>
+                <p style="margin: 0;">Giờ làm việc: 08:30 – 21:30</p>
+                <p style="margin: 0;">Tư vấn trực tiếp qua Zalo.</p>
+            </div>
+        </div>
+    </footer>
+
+
+
+    <div id="cart-modal" class="cart-modal">
+        <div class="cart-box" style="max-height: 90vh; overflow-y: auto;">
+            <h3>Giỏ hàng của bạn</h3>
+            <div id="cart-items"></div>
+            
+            <div id="checkout-form">
+                <div class="measurements-box">
+                    <label>Thông tin nhận hàng:</label>
+                    <input type="text" id="cust-name" placeholder="Họ và tên người nhận" style="width:100%; padding:8px; margin-bottom:8px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;" />
+                    <input type="tel" id="cust-phone" placeholder="Số điện thoại liên hệ" style="width:100%; padding:8px; margin-bottom:8px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;" />
+                    <input type="text" id="cust-address" placeholder="Địa chỉ giao hàng chi tiết" style="width:100%; padding:8px; margin-bottom:8px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;" />
+
+                    <label>Số đo 3 vòng &amp; Chiều cao (cm):</label>
+                    <div class="measurements-inputs" style="margin-bottom: 10px;">
+                        <input type="text" id="vong1" placeholder="Vòng 1" oninput="validateMeasurement(this)" />
+                        <input type="text" id="vong2" placeholder="Vòng 2" oninput="validateMeasurement(this)" />
+                        <input type="text" id="vong3" placeholder="Vòng 3" oninput="validateMeasurement(this)" />
+                        <input type="text" id="chieucao" placeholder="Cao (cm)" oninput="validateMeasurement(this)" />
+                    </div>
+
+                    <label>Phương thức thanh toán:</label>
+                    <select id="payment-method" style="width:100%; padding:8px; margin-bottom:8px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;">
+                    <option value="Cọc trước 30% (Thanh toán 70% khi nhận hàng)">Cọc trước 30% (Thanh toán 70% khi nhận hàng)</option>
+
+                        <option value="Chuyển khoản ngân hàng">Chuyển khoản ngân hàng</option>
+                    </select>
+
+                    <input type="text" id="cust-note" placeholder="Ghi chú thêm (ngày cần váy, độ cao giày gót...)" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;" />
+                </div>
+
+                <div id="cart-total" class="cart-total">Tổng cộng: 0₫</div>
+                <div class="cart-actions">
+                    <button class="btn-close" onclick="toggleCart()">Đóng</button>
+                    <button class="btn-checkout" id="btn-checkout" onclick="checkout()">Xác nhận đặt hàng</button>
+                </div>
+            </div>
+
+
+            <!-- Khu vực hiện mã QR chuyển khoản sau khi đặt thành công -->
+            <div id="payment-qr-section" style="display:none; text-align:center; padding-top:10px; border-top:1px dashed #ccc;">
+                <h4 style="color:#2e7d32; margin:0 0 8px 0;">Đặt đơn thành công! Vui lòng chuyển khoản:</h4>
+                <img id="vietqr-img" src="" alt="Mã QR Chuyển Khoản" style="width:220px; border-radius:8px; border:1px solid #ddd;" />
+                <p id="payment-info-text" style="font-size:0.9rem; color:#333; margin:10px 0; line-height:1.5;"></p>
+                <button class="btn-close" onclick="resetAndCloseCart()" style="width:100%; padding:10px; font-weight:bold;">Hoàn tất &amp; Đóng</button>
+            </div>
+        </div>
+    </div>
+        <!-- Hộp thoại Xem Chi Tiết Váy -->
+    <div id="detail-modal" class="detail-modal" onclick="if(event.target === this) closeProductDetail()">
+        <div class="detail-box">
+            <button class="detail-close" onclick="closeProductDetail()">&times;</button>
+            <div class="detail-img-wrap">
+                <img id="detail-img" src="" alt="Chi tiết sản phẩm" />
+            </div>
+            <div class="detail-content">
+                <div>
+                    <h2 id="detail-title"></h2>
+                    <div id="detail-price" class="detail-price"></div>
+                    <div id="detail-desc" class="detail-desc"></div>
+                </div>
+                <div class="product-buttons">
+                    <button class="btn-add" onclick="addDetailToCart(false)">Thêm vào giỏ</button>
+                    <button class="btn-buy" onclick="addDetailToCart(true)">Đặt hàng ngay</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Hộp thoại Câu chuyện thương hiệu -->
+    <div id="story-modal" class="detail-modal" onclick="if(event.target === this) this.style.display='none'">
+        <div style="background: #fff; width: 100%; max-width: 620px; max-height: 85vh; overflow-y: auto; border-radius: 14px; padding: 36px 32px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.35); text-align: left;">
+            <button onclick="document.getElementById('story-modal').style.display='none'" style="position: absolute; top: 14px; right: 18px; font-size: 1.8rem; color: #888; background: none; border: none; cursor: pointer;">&times;</button>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <span style="font-size: 0.85rem; letter-spacing: 3px; color: #888; text-transform: uppercase;">Brand Story</span>
+                <h2 style="color: #5a2a83; font-size: 1.6rem; margin: 6px 0 0 0; letter-spacing: 1px;">ASTERVYN – Nghệ Thuật Đường Nét Độc Bản</h2>
+            </div>
+            <div style="color: #444; font-size: 0.98rem; line-height: 1.75; border-top: 1px solid #eee; padding-top: 18px;">
+                <p>Lấy cảm hứng từ những vì sao rực rỡ trên bầu trời đêm (<em>Aster</em>) , <strong>ASTERVYN</strong> ra đời với niềm tin rằng: <em>mỗi người phụ nữ đều sở hữu một tỷ lệ hình thể độc bản đáng được trân trọng.</em></p>
+                <p>Tại ASTERVYN, chúng tôi không tạo ra những thiết kế may sẵn rập khuôn. Mỗi chiếc đầm dạ hội là một tác phẩm điêu khắc mềm mại, nơi từng đường xếp nếp thủ công, từng lớp lụa tơ thượng hạng và cấu trúc gọng định hình đều được tính toán tỉ mỉ để tôn trọn vẻ đẹp tự nhiên của riêng bạn.</p>
+<ul style="list-style: none; padding-left: 0; margin: 14px 0; color: #333;">
+                    <li style="margin-bottom: 8px;"><strong>Chế tác may đo cá nhân hóa:</strong> Hoàn thiện thủ công chuẩn xác theo số đo 3 vòng và chiều cao riêng của từng quý cô.</li>
+                    <li style="margin-bottom: 8px;"><strong>Chất liệu tinh tuyển:</strong> Lụa satin ánh ngọc trai, voan tơ mỏng nhẹ và ren thủ công tinh xảo, nâng niu từng chuyển động.</li>
+                    <li><strong>Vẻ đẹp vượt thời gian:</strong> Thanh lịch, kiêu kỳ và chuẩn mực cho những đêm tiệc đáng nhớ nhất.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
