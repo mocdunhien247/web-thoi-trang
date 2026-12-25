@@ -16,6 +16,8 @@
   <meta property="og:title" content="ASTERVYN | Thời Trang Thiết Kế & Đồ Sơ Sinh Cao Cấp" />
   <meta property="og:description" content="Chăn ủ đón bé vải xô sợi tre 70% Bamboo / 30% Cotton mềm mịn, thời trang thiết kế tinh tế. Xem mẫu và đặt hàng ngay!" />
     <meta property="og:url" content="https://astervynwan.netlify.app" />
+    <meta property="og:image" content="https://netlify.app" />
+
 
     <!-- Dữ liệu có cấu trúc (Schema) giúp Google nhận diện thương hiệu cửa hàng -->
 <script type="application/ld+json">
@@ -594,6 +596,96 @@ async function loadStoreProducts() {
         }
 
         let currentDetailItem = null;
+let detailImagesList = [];
+let currentDetailImgIndex = 0;
+
+function updateDetailSlide() {
+  const imgEl = document.getElementById('detail-img');
+  const counterEl = document.getElementById('detail-img-counter');
+  const prevBtn = document.getElementById('detail-prev-btn');
+  const nextBtn = document.getElementById('detail-next-btn');
+  if (!imgEl || detailImagesList.length === 0) return;
+
+  imgEl.src = detailImagesList[currentDetailImgIndex];
+
+  if (detailImagesList.length > 1) {
+    if (prevBtn) prevBtn.style.display = 'flex';
+    if (nextBtn) nextBtn.style.display = 'flex';
+    if (counterEl) {
+      counterEl.style.display = 'block';
+      counterEl.textContent = (currentDetailImgIndex + 1) + ' / ' + detailImagesList.length;
+    }
+  } else {
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
+    if (counterEl) counterEl.style.display = 'none';
+  }
+}
+
+function changeDetailSlide(step) {
+  if (detailImagesList.length <= 1) return;
+  currentDetailImgIndex = (currentDetailImgIndex + step + detailImagesList.length) % detailImagesList.length;
+  updateDetailSlide();
+}
+
+function initDetailGalleryControls() {
+  const imgEl = document.getElementById('detail-img');
+  if (!imgEl || imgEl.dataset.galleryReady === '1') return;
+  imgEl.dataset.galleryReady = '1';
+
+  const wrapper = document.createElement('div');
+  Object.assign(wrapper.style, {
+    position: 'relative', width: '100%', display: 'inline-block', lineHeight: '0'
+  });
+  imgEl.parentNode.insertBefore(wrapper, imgEl);
+  wrapper.appendChild(imgEl);
+
+
+  const prevBtn = document.createElement('button');
+  prevBtn.id = 'detail-prev-btn';
+  prevBtn.type = 'button';
+  prevBtn.innerHTML = '&#10094;';
+  prevBtn.onclick = function(e) { e.stopPropagation(); changeDetailSlide(-1); };
+  Object.assign(prevBtn.style, {
+    position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)',
+    width: '36px', height: '36px', borderRadius: '50%', border: 'none',
+    background: 'rgba(255,255,255,0.88)', color: '#4a154b', fontSize: '18px',
+    fontWeight: 'bold', cursor: 'pointer', display: 'none', alignItems: 'center',
+    justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', zIndex: '10'
+  });
+
+  const nextBtn = document.createElement('button');
+  nextBtn.id = 'detail-next-btn';
+  nextBtn.type = 'button';
+  nextBtn.innerHTML = '&#10095;';
+  nextBtn.onclick = function(e) { e.stopPropagation(); changeDetailSlide(1); };
+  Object.assign(nextBtn.style, {
+    position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)',
+    width: '36px', height: '36px', borderRadius: '50%', border: 'none',
+    background: 'rgba(255,255,255,0.88)', color: '#4a154b', fontSize: '18px',
+    fontWeight: 'bold', cursor: 'pointer', display: 'none', alignItems: 'center',
+    justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', zIndex: '10'
+  });
+
+  const counter = document.createElement('div');
+  counter.id = 'detail-img-counter';
+  Object.assign(counter.style, {
+    position: 'absolute', bottom: '10px', right: '12px', padding: '3px 10px',
+    borderRadius: '12px', background: 'rgba(44, 21, 56, 0.75)', color: '#fff',
+    fontSize: '0.8rem', fontWeight: '600', display: 'none', zIndex: '10'
+  });
+
+  wrapper.appendChild(prevBtn);
+  wrapper.appendChild(nextBtn);
+  wrapper.appendChild(counter);
+
+  let touchStartX = 0;
+  imgEl.addEventListener('touchstart', function(e) { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+  imgEl.addEventListener('touchend', function(e) {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 40) changeDetailSlide(diff < 0 ? 1 : -1);
+  }, { passive: true });
+}
 
 function openProductDetail(id) {
   const item = allProducts.find(p => p.id === id);
@@ -601,7 +693,10 @@ function openProductDetail(id) {
   
   currentDetailItem = { ...item }; 
   
-  document.getElementById('detail-img').src = item.image;
+  detailImagesList = (item.images && item.images.length > 0) ? item.images : [item.image];
+  currentDetailImgIndex = 0;
+  initDetailGalleryControls();
+  updateDetailSlide();
   document.getElementById('detail-title').textContent = item.name;
   document.getElementById('detail-price').textContent = Number(item.price).toLocaleString('vi-VN') + 'đ';
   document.getElementById('detail-desc').textContent = item.description || 'Thiết kế độc quyền từ ASTERVYN. Hỗ trợ may đo chuẩn xác theo số đo 3 vòng của khách';
@@ -728,10 +823,12 @@ function renderCart() {
     list.innerHTML = '<div style="text-align:center; padding: 30px 10px; color:#777;">' +
       '<div style="font-size: 2.5rem; margin-bottom: 8px;">🛒</div>' +
       '<p style="font-size: 1rem; margin: 0;">Giỏ hàng của bạn đang trống.</p>' +
-      '<p style="font-size: 0.85rem; color: #999; margin-top: 4px;">Hãy chọn thêm sản phẩm yêu thích để đặt hàng nhé!</p>' +
+      '<p style="font-size: 0.85rem; color: #999; margin-top: 4px; margin-bottom: 20px;">Hãy chọn thêm sản phẩm yêu thích để đặt hàng nhé!</p>' +
+      '<button onclick="toggleCart()" style="padding: 10px 24px; background: #4a154b; color: #fff; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.95rem;">Tiếp tục mua sắm</button>' +
     '</div>';
     if (checkoutForm) checkoutForm.style.display = 'none';
   } else {
+
     if (checkoutForm) checkoutForm.style.display = 'block';
     for (let i = 0; i < cart.length; i++) {
       const item = cart[i];
@@ -938,10 +1035,27 @@ function removeItem(index) {
             <p>Phong cách của bạn rất quan trọng.</p>
         </div>
     </section>
+<!-- Hộp thông báo Theo dõi: Hiện khi mới vào trang, tự biến mất khi khách chạm tay hoặc cuộn xem hàng -->
+<div id="welcome-sub-box" style="position: fixed; bottom: 20px; right: 20px; z-index: 2500; max-width: 360px; width: calc(100% - 40px); padding: 18px 20px; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border-radius: 16px; box-shadow: 0 12px 32px rgba(44, 21, 56, 0.22); border: 1.5px solid #e6dce9; transition: all 0.4s ease;">
+  <button onclick="hideWelcomeSub()" title="Đóng" style="position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 1.1rem; color: #888; cursor: pointer; line-height: 1;">✕</button>
+  <h3 style="color: #2c1538; margin: 0 0 6px; font-size: 1.05rem; padding-right: 18px;">✨ Theo dõi bộ sưu tập mới</h3>
+  <p style="color: #555; font-size: 0.86rem; margin: 0 0 12px; line-height: 1.4;">
+    <em>Chú thích:</em> Nhập email để nhận thông báo tự động ngay khi ASTERVYN ra mắt mẫu thiết kế hoặc sản phẩm mới.
+  </p>
+  <form onsubmit="subscribeEmail(event)" style="display: flex; gap: 6px;">
+    <input type="email" id="sub-email" placeholder="Nhập email của bạn..." required
+      style="flex: 1; min-width: 0; padding: 9px 12px; border: 1.5px solid #dcd0e8; border-radius: 9px; font-size: 0.9rem; outline: none;">
+    <button type="submit" id="btn-sub"
+      style="padding: 9px 16px; background: #5c2d91; color: #fff; border: none; border-radius: 9px; font-weight: 600; cursor: pointer; font-size: 0.9rem; white-space: nowrap;">
+      Theo dõi
+    </button>
+  </form>
+</div>
+
 
     <nav class="filter-bar">
         <div class="categories">
-            <a href="#" data-filter="all">Tất cả</a>
+            <a href="#" data-filter="all" class="active">Tất cả</a>
             <a href="#" data-filter="ao">Áo</a>
             <a href="#" data-filter="quan">Quần &amp; Váy</a>
             <a href="#" data-filter="phukien">Phụ kiện</a>
@@ -959,6 +1073,7 @@ function removeItem(index) {
     <section id="product-grid" class="product-grid">
         <p style="text-align:center; grid-column:1/-1;">Đang tải sản phẩm...</p>
     </section>
+
 
     <footer class="footer" style="background: #1a1625; color: #e2e0e8; padding: 50px 8%; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; border-top: 1px solid rgba(255,255,255,0.08);">
         <div>
@@ -999,7 +1114,7 @@ function removeItem(index) {
             <h4 style="color: #fff; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 18px 0;">Liên hệ &amp; Tư vấn</h4>
             <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.95rem; color: #b5b0c4;">
                 <p style="margin: 0;">Email liên hệ: <a href="mailto:astervynwan@gmail.com" style="display: inline; color: #fff; text-decoration: underline;">astervynwan@gmail.com</a></p>
-                <p style="margin: 0;">Giờ làm việc: 08:30 – 21:30</p>
+                <p style="margin: 0;">Giờ làm việc: 06:30 – 21:30</p>
                 <p style="margin: 0;">Tư vấn trực tiếp qua Zalo.</p>
             </div>
         </div>
@@ -1133,5 +1248,58 @@ function removeItem(index) {
             </div>
         </div>
     </div>
+
+<script>
+async function subscribeEmail(e) {
+  e.preventDefault();
+  const emailInput = document.getElementById('sub-email');
+  const btn = document.getElementById('btn-sub');
+  const email = emailInput.value.trim().toLowerCase();
+  if (!email) return;
+
+  btn.textContent = 'Đang lưu...';
+  btn.disabled = true;
+
+  try {
+    const existing = await db.collection("subscribers").where("email", "==", email).get();
+    if (!existing.empty) {
+      alert('Email này đã đăng ký theo dõi ASTERVYN rồi ạ!');
+    } else {
+      await db.collection("subscribers").add({
+        email: email,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      alert('🎉 Cảm ơn bạn đã theo dõi ASTERVYN! Chúng mình sẽ gửi email cho bạn ngay khi có hàng mới.');
+      emailInput.value = '';
+    }
+  } catch (err) {
+    alert('Có lỗi xảy ra, vui lòng thử lại sau: ' + err.message);
+  } finally {
+    btn.textContent = 'Theo dõi';
+    btn.disabled = false;
+  }
+}
+// Hàm ẩn hộp theo dõi mượt mà
+function hideWelcomeSub() {
+  const box = document.getElementById('welcome-sub-box');
+  if (!box) return;
+  box.style.opacity = '0';
+  box.style.transform = 'translateY(20px)';
+  box.style.pointerEvents = 'none';
+  setTimeout(() => { box.style.display = 'none'; }, 400);
+}
+
+// Tự động ẩn khi khách chạm tay (touchstart), cuộn trang (scroll) hoặc bấm chuột ra ngoài hộp
+window.addEventListener('scroll', hideWelcomeSub, { once: true });
+window.addEventListener('touchstart', function(e) {
+  const box = document.getElementById('welcome-sub-box');
+  if (box && !box.contains(e.target)) hideWelcomeSub();
+}, { passive: true });
+document.addEventListener('click', function(e) {
+  const box = document.getElementById('welcome-sub-box');
+  if (box && !box.contains(e.target)) hideWelcomeSub();
+});
+
+</script>
 </body>
 </html>
