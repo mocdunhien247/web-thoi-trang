@@ -402,7 +402,121 @@
             border-radius: 4px;
             text-align: center;
             box-sizing: border-box;
-        }
+/* === NÂNG CẤP GIAO DIỆN GIỎ HÀNG CAO CẤP (ASTERVYN) === */
+#cart-modal .cart-box {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px 30px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  max-width: 520px;
+  width: 92%;
+  border: 1px solid #f0ebf2;
+}
+
+#cart-modal h3 {
+  font-size: 1.45rem;
+  color: #2c1538;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #f5f0f7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#cart-modal h3::before {
+  content: "🛍️";
+  font-size: 1.3rem;
+}
+
+#cart-modal .measurements-box label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #4a154b;
+  margin: 14px 0 6px;
+  letter-spacing: 0.2px;
+}
+
+#cart-modal input[type="text"],
+#cart-modal input[type="tel"],
+#cart-modal select {
+  width: 100% !important;
+  padding: 11px 14px !important;
+  margin-bottom: 10px !important;
+  border: 1.5px solid #e2dce6 !important;
+  border-radius: 10px !important;
+  background-color: #faf8fb;
+  font-size: 0.95rem;
+  color: #222;
+  transition: all 0.25s ease;
+  box-sizing: border-box;
+}
+
+#cart-modal input:focus,
+#cart-modal select:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #5c1d6e !important;
+  box-shadow: 0 0 0 3.5px rgba(92, 29, 110, 0.12);
+}
+
+#cart-modal .measurements-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 10px !important;
+}
+
+#cart-modal .measurements-inputs input {
+  margin-bottom: 0 !important;
+  text-align: center;
+  padding: 10px 6px !important;
+}
+
+#cart-total {
+  font-size: 1.25rem !important;
+  color: #b02a37 !important;
+  background: #fff5f6;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-top: 16px;
+  border: 1px dashed #f1aeb5;
+}
+
+#cart-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+#cart-modal .modal-actions button {
+  padding: 11px 22px !important;
+  border-radius: 10px !important;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#btn-checkout {
+  background: linear-gradient(135deg, #4a154b, #732475) !important;
+  color: #fff !important;
+  border: none !important;
+  box-shadow: 0 6px 16px rgba(74, 21, 75, 0.25);
+}
+
+#btn-checkout:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(74, 21, 75, 0.35);
+}
+
+@media (max-width: 480px) {
+  #cart-modal .cart-box { padding: 20px 18px; }
+  #cart-modal .measurements-inputs { grid-template-columns: repeat(2, 1fr); }
+}
+
     </style>
 
     <script>
@@ -608,22 +722,31 @@ function renderCart() {
   list.innerHTML = '';
   let total = 0;
 
+  const checkoutForm = document.getElementById('checkout-form');
+
   if (cart.length === 0) {
-    list.innerHTML = '<p style="color:#666; font-style:italic;">Giỏ hàng của bạn đang trống.</p>';
+    list.innerHTML = '<div style="text-align:center; padding: 30px 10px; color:#777;">' +
+      '<div style="font-size: 2.5rem; margin-bottom: 8px;">🛒</div>' +
+      '<p style="font-size: 1rem; margin: 0;">Giỏ hàng của bạn đang trống.</p>' +
+      '<p style="font-size: 0.85rem; color: #999; margin-top: 4px;">Hãy chọn thêm sản phẩm yêu thích để đặt hàng nhé!</p>' +
+    '</div>';
+    if (checkoutForm) checkoutForm.style.display = 'none';
   } else {
+    if (checkoutForm) checkoutForm.style.display = 'block';
     for (let i = 0; i < cart.length; i++) {
       const item = cart[i];
       total += item.price;
       list.innerHTML +=
-        '<div class="cart-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid #eee;">' +
-          '<div style="flex:1; font-weight:600; color:#333; line-height:1.4;">' + item.name + '</div>' +
+        '<div class="cart-item" style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; margin-bottom:10px; background:#faf8fb; border:1px solid #eee6f2; border-radius:10px;">' +
+          '<div style="flex:1; font-weight:600; color:#2c1538; line-height:1.4;">' + item.name + '</div>' +
           '<div style="text-align:right; white-space:nowrap;">' +
-            '<div style="font-weight:bold; color:#333;">' + item.price.toLocaleString('vi-VN') + 'đ</div>' +
-            '<button onclick="removeItem(' + i + ')" style="margin-top:4px; color:#999; font-size:0.8rem; border:none; background:none; cursor:pointer; text-decoration:underline;">Xóa</button>' +
+            '<div style="font-weight:bold; color:#4a154b; font-size:1rem;">' + item.price.toLocaleString('vi-VN') + 'đ</div>' +
+            '<button onclick="removeItem(' + i + ')" style="margin-top:4px; color:#dc3545; font-size:0.8rem; border:none; background:none; cursor:pointer; text-decoration:underline;">Xóa</button>' +
           '</div>' +
         '</div>';
     }
   }
+
 
   totalEl.textContent = 'Tổng cộng: ' + total.toLocaleString('vi-VN') + 'đ';
 
@@ -807,10 +930,7 @@ function removeItem(index) {
         </div>
         <div class="cart" onclick="toggleCart()">Giỏ hàng (<span id="cart-count">0</span>)</div>
     </header>
-<!-- Thanh thông báo nổi bật giúp khách dễ thấy sản phẩm ngay khi vào web -->
-<div style="background: linear-gradient(90deg, #2c2538, #4a3f5c); color: #fff; text-align: center; padding: 10px 15px; font-size: 14px; letter-spacing: 0.3px;">
-  ✨ <strong>ASTERVYN:</strong> Đầm thiết kế may đo chuẩn 3 vòng • Chăn ủ sơ sinh sợi tre Hàn Quốc (Tùy chọn hộp quà & thiệp) • Giao hàng toàn quốc 🚚
-</div>
+
 
     <section class="banner">
         <div class="banner-content">
