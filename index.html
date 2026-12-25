@@ -17,6 +17,19 @@
   <meta property="og:description" content="Chăn ủ đón bé vải xô sợi tre 70% Bamboo / 30% Cotton mềm mịn, thời trang thiết kế tinh tế. Xem mẫu và đặt hàng ngay!" />
     <meta property="og:url" content="https://astervynwan.netlify.app" />
 
+    <!-- Dữ liệu có cấu trúc (Schema) giúp Google nhận diện thương hiệu cửa hàng -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Store",
+  "name": "ASTERVYN",
+  "url": "https://netlify.app",
+
+  "description": "ASTERVYN - Thời trang thiết kế may đo, phụ kiện thủ công và đồ sơ sinh vải sợi tre Bamboo Cotton cao cấp.",
+  "email": "astervynwan@gmail.com"
+}
+</script>
+
 
 
     <!-- Tải thư viện Firebase bản chuẩn giống hệt bên admin.html -->
@@ -409,19 +422,37 @@
         let allProducts = [];
         let cart = [];
 
-        async function loadStoreProducts() {
-            const grid = document.getElementById('product-grid');
-            try {
-                const snap = await db.collection("products").orderBy("createdAt", "desc").get();
-                allProducts = [];
-                snap.forEach((docSnap) => {
-                    allProducts.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                renderProducts(allProducts);
-            } catch (err) {
-                grid.innerHTML = '<p style="text-align:center;color:red;grid-column:1/-1;">Lỗi tải sản phẩm: ' + err.message + '</p>';
-            }
-        }
+async function loadStoreProducts() {
+  const grid = document.getElementById('product-grid');
+
+  // 1. Hiện ngay sản phẩm đã lưu tạm trên máy (tải trong 0.1 giây)
+  const cachedData = localStorage.getItem('astervyn_products_cache');
+  if (cachedData) {
+    try {
+      allProducts = JSON.parse(cachedData);
+      if (allProducts.length > 0) {
+        renderProducts(allProducts);
+      }
+    } catch (e) {}
+  }
+
+  // 2. Đồng thời tải bản mới nhất từ Firebase ở chế độ nền và cập nhật lại bộ nhớ đệm
+  try {
+    const snap = await db.collection("products").orderBy("createdAt", "desc").get();
+    const freshProducts = [];
+    snap.forEach((docSnap) => {
+      freshProducts.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    allProducts = freshProducts;
+    renderProducts(allProducts);
+    localStorage.setItem('astervyn_products_cache', JSON.stringify(allProducts));
+  } catch (err) {
+    if (allProducts.length === 0) {
+      grid.innerHTML = '<p style="text-align:center;color:red;grid-column:1/-1;">Lỗi tải sản phẩm: ' + err.message + '</p>';
+    }
+  }
+}
+
 
         function renderProducts(list) {
             const grid = document.getElementById('product-grid');
@@ -450,16 +481,59 @@
 
         let currentDetailItem = null;
 
-        function openProductDetail(id) {
-            const item = allProducts.find(p => p.id === id);
-            if (!item) return;
-            currentDetailItem = item;
-            document.getElementById('detail-img').src = item.image;
-            document.getElementById('detail-title').textContent = item.name;
-            document.getElementById('detail-price').textContent = Number(item.price).toLocaleString('vi-VN') + '₫';
-            document.getElementById('detail-desc').textContent = item.description || 'Thiết kế độc quyền từ ASTERVYN. Hỗ trợ may đo chuẩn xác theo số đo 3 vòng của khách hàng.';
-            document.getElementById('detail-modal').style.display = 'flex';
-        }
+function openProductDetail(id) {
+  const item = allProducts.find(p => p.id === id);
+  if (!item) return;
+  
+  currentDetailItem = { ...item }; 
+  
+  document.getElementById('detail-img').src = item.image;
+  document.getElementById('detail-title').textContent = item.name;
+  document.getElementById('detail-price').textContent = Number(item.price).toLocaleString('vi-VN') + 'đ';
+  document.getElementById('detail-desc').textContent = item.description || 'Thiết kế độc quyền từ ASTERVYN. Hỗ trợ may đo chuẩn xác theo số đo 3 vòng của khách';
+  
+  const packageBox = document.getElementById('baby-blanket-packages');
+  const nameLower = item.name.toLowerCase();
+  if (packageBox) {
+    if (nameLower.includes('chăn ủ') || nameLower.includes('khăn ủ')) {
+      packageBox.style.display = 'block';
+      
+      // Đặt mặc định Size 100x100cm và Gói Cơ Bản mỗi khi mở
+      const defaultSize = packageBox.querySelector('input[value="100x100cm"]');
+      const defaultPkg = packageBox.querySelector('input[value="255000"]');
+      if (defaultSize) defaultSize.checked = true;
+      if (defaultPkg) defaultPkg.checked = true;
+      
+      updateBlanketOptions(); // Cập nhật tên kèm size & gói vào đơn hàng
+    } else {
+      packageBox.style.display = 'none';
+    }
+  }
+
+  document.getElementById('detail-modal').style.display = 'flex';
+}
+
+// Hàm tự động cập nhật giá, size và tên gói khi khách bấm chọn
+function updateBlanketOptions() {
+  if (!currentDetailItem) return;
+  
+  const selectedSizeEl = document.querySelector('input[name="product-size"]:checked');
+  const selectedPkgEl = document.querySelector('input[name="product-package"]:checked');
+  if (!selectedSizeEl || !selectedPkgEl) return;
+
+  const sizeVal = selectedSizeEl.value;
+  const newPrice = parseInt(selectedPkgEl.value);
+  const packageName = selectedPkgEl.getAttribute('data-name');
+  
+  // Cập nhật giá hiển thị trên màn hình
+  document.getElementById('detail-price').textContent = newPrice.toLocaleString('vi-VN') + 'đ';
+  
+  // Gắn cả Size và Gói vào tên sản phẩm trong giỏ hàng
+  const baseName = currentDetailItem.name.split(' [')[0];
+  currentDetailItem.name = `${baseName} [Size ${sizeVal} - ${packageName}]`;
+  currentDetailItem.price = newPrice;
+}
+
 
         function closeProductDetail() {
             document.getElementById('detail-modal').style.display = 'none';
@@ -528,34 +602,86 @@
                 modal.style.display = 'none';
             }
         }
+function renderCart() {
+  const list = document.getElementById('cart-items');
+  const totalEl = document.getElementById('cart-total');
+  list.innerHTML = '';
+  let total = 0;
 
-        function renderCart() {
-            const list = document.getElementById('cart-items');
-            const totalEl = document.getElementById('cart-total');
-            list.innerHTML = '';
-            let total = 0;
+  if (cart.length === 0) {
+    list.innerHTML = '<p style="color:#666; font-style:italic;">Giỏ hàng của bạn đang trống.</p>';
+  } else {
+    for (let i = 0; i < cart.length; i++) {
+      const item = cart[i];
+      total += item.price;
+      list.innerHTML +=
+        '<div class="cart-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid #eee;">' +
+          '<div style="flex:1; font-weight:600; color:#333; line-height:1.4;">' + item.name + '</div>' +
+          '<div style="text-align:right; white-space:nowrap;">' +
+            '<div style="font-weight:bold; color:#333;">' + item.price.toLocaleString('vi-VN') + 'đ</div>' +
+            '<button onclick="removeItem(' + i + ')" style="margin-top:4px; color:#999; font-size:0.8rem; border:none; background:none; cursor:pointer; text-decoration:underline;">Xóa</button>' +
+          '</div>' +
+        '</div>';
+    }
+  }
 
-            if (cart.length === 0) {
-                list.innerHTML = '<p style="color:#666; font-style:italic;">Giỏ hàng của bạn đang trống.</p>';
-            } else {
-                for (let i = 0; i < cart.length; i++) {
-                    const item = cart[i];
-                    total += item.price;
-                    list.innerHTML +=
-                        '<div class="cart-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:12px 0; border-bottom:1px solid #eee;">' +
-                            '<div style="flex:1; font-weight:500; color:#222; line-height:1.45;">' + item.name + '</div>' +
-                            '<div style="text-align:right; white-space:nowrap;">' +
-                                '<div style="font-weight:bold; color:#b71c1c;">' + item.price.toLocaleString('vi-VN') + '₫</div>' +
-                                '<button onclick="removeItem(' + i + ')" style="margin-top:4px; color:#888; font-size:0.82rem; border:none; background:none; cursor:pointer; text-decoration:underline; padding:0;">Xóa</button>' +
-                            '</div>' +
-                        '</div>';
-                }
-            }
-            totalEl.textContent = 'Tổng cộng: ' + total.toLocaleString('vi-VN') + '₫';
-        }
+  totalEl.textContent = 'Tổng cộng: ' + total.toLocaleString('vi-VN') + 'đ';
+
+  // Kiểm tra: Phân loại giỏ hàng (Chỉ Túi / Chỉ Khăn ủ / Có Đầm váy)
+  const v1 = document.getElementById('vong1');
+  const v2 = document.getElementById('vong2');
+  const v3 = document.getElementById('vong3');
+  const cc = document.getElementById('chieucao');
+
+  if (v1 && v2 && v3 && cc && cart.length > 0) {
+    const isBag = (name) => name.includes('túi');
+    const isBlanket = (name) => name.includes('chăn ủ') || name.includes('khăn ủ');
+
+    const isOnlyBag = cart.every(item => isBag(item.name.toLowerCase()));
+    const isNoClothes = cart.every(item => isBag(item.name.toLowerCase()) || isBlanket(item.name.toLowerCase()));
+
+    const labelEl = v1.parentElement ? v1.parentElement.previousElementSibling : null;
+
+    if (isOnlyBag) {
+      // Nếu chỉ mua Túi: Ẩn toàn bộ 3 vòng và chiều cao
+      v1.style.display = 'none';
+      v2.style.display = 'none';
+      v3.style.display = 'none';
+      cc.style.display = 'none';
+      if (labelEl) labelEl.style.display = 'none';
+    } else if (isNoClothes) {
+      // Nếu có Khăn ủ (và không có quần áo): Ẩn 3 vòng, chỉ hiện chiều cao bé (tùy chọn)
+      v1.style.display = 'none';
+      v2.style.display = 'none';
+      v3.style.display = 'none';
+      cc.style.display = '';
+      cc.oninput = null;
+      cc.placeholder = 'VD: 65cm hoặc 6.5dm (không bắt buộc)';
+      cc.style.width = '100%';
+      if (labelEl) {
+        labelEl.style.display = '';
+        labelEl.textContent = 'Chiều cao của bé (tùy chọn):';
+      }
+    } else {
+      // Nếu có Đầm/Váy: Hiện lại đầy đủ 3 vòng & chiều cao như cũ
+      v1.style.display = '';
+      v2.style.display = '';
+      v3.style.display = '';
+      cc.style.display = '';
+      cc.oninput = function() { validateMeasurement(this); };
+      cc.placeholder = 'Cao (cm)';
+      cc.style.width = '';
+      if (labelEl) {
+        labelEl.style.display = '';
+        labelEl.textContent = 'Số đo 3 vòng & Chiều cao (cm):';
+      }
+    }
+  }
 
 
-        function removeItem(index) {
+}
+function removeItem(index) {
+
             cart.splice(index, 1);
             document.getElementById('cart-count').textContent = cart.length;
             renderCart();
@@ -587,28 +713,49 @@
             const custName = document.getElementById('cust-name').value.trim();
             const custPhone = document.getElementById('cust-phone').value.trim();
             const custAddress = document.getElementById('cust-address').value.trim();
-            const v1 = document.getElementById('vong1').value.trim().replace(',', '.');
-            const v2 = document.getElementById('vong2').value.trim().replace(',', '.');
-            const v3 = document.getElementById('vong3').value.trim().replace(',', '.');
-            const cc = document.getElementById('chieucao').value.trim().replace(',', '.');
-            const paymentMethod = document.getElementById('payment-method').value;
-            const custNote = document.getElementById('cust-note').value.trim();
+  const v1 = document.getElementById('vong1').value.trim().replace(',', '.');
+  const v2 = document.getElementById('vong2').value.trim().replace(',', '.');
+  const v3 = document.getElementById('vong3').value.trim().replace(',', '.');
+  const cc = document.getElementById('chieucao').value.trim().replace(',', '.');
+  const paymentMethod = document.getElementById('payment-method').value;
+  const custNote = document.getElementById('cust-note').value.trim();
 
-            if (!custName || !custPhone || !custAddress) {
-                alert('Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!');
-                return;
-            }
-            if (!v1 || !v2 || !v3 || !cc || isNaN(v1) || isNaN(v2) || isNaN(v3) || isNaN(cc)) {
-                alert('Vui lòng nhập đầy đủ số đo 3 vòng và chiều cao hợp lệ (ví dụ: 85 - 64 - 92, cao 165)!');
-                return;
-            }
+  if (!custName || !custPhone || !custAddress) {
+    alert('Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!');
+    return;
+  }
 
-            const btn = document.getElementById('btn-checkout');
-            btn.textContent = 'Đang gửi đơn...';
-            btn.disabled = true;
+  // Kiểm tra phân loại sản phẩm trong giỏ hàng
+  const isBag = (name) => name.includes('túi');
+  const isBlanket = (name) => name.includes('chăn ủ') || name.includes('khăn ủ');
 
-            const total = cart.reduce((sum, item) => sum + item.price, 0);
-            const fullMeasurements = v1 + ' - ' + v2 + ' - ' + v3 + ' cm | Cao: ' + cc + ' cm | TT: ' + paymentMethod + (custNote ? ' | Ghi chú: ' + custNote : '');
+  const isOnlyBag = cart.every(item => isBag(item.name.toLowerCase()));
+  const isNoClothes = cart.every(item => isBag(item.name.toLowerCase()) || isBlanket(item.name.toLowerCase()));
+
+  if (!isNoClothes) {
+    // Nếu có váy/đầm thì bắt buộc nhập đủ 3 vòng và chiều cao như cũ
+    if (!v1 || !v2 || !v3 || !cc || isNaN(v1) || isNaN(v2) || isNaN(v3) || isNaN(cc)) {
+      alert('Vui lòng nhập đầy đủ số đo 3 vòng và chiều cao hợp lệ (ví dụ: 85 - 64 - 92, cao 165)!');
+      return;
+    }
+  }
+
+  const btn = document.getElementById('btn-checkout');
+  btn.textContent = 'Đang gửi đơn...';
+  btn.disabled = true;
+
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+  let measureStr = '';
+  if (isOnlyBag) {
+    measureStr = 'Phụ kiện túi (Không cần số đo)';
+  } else if (isNoClothes) {
+    measureStr = cc ? 'Chiều cao bé: ' + cc : 'Không nhập chiều cao';
+  } else {
+    measureStr = v1 + ' - ' + v2 + ' - ' + v3 + ' cm | Cao: ' + cc + ' cm';
+  }
+
+  const fullMeasurements = measureStr + ' | TT: ' + paymentMethod + (custNote ? ' | Ghi chú: ' + custNote : '');
+
 
             try {
                 await db.collection("orders").add({
@@ -660,6 +807,10 @@
         </div>
         <div class="cart" onclick="toggleCart()">Giỏ hàng (<span id="cart-count">0</span>)</div>
     </header>
+<!-- Thanh thông báo nổi bật giúp khách dễ thấy sản phẩm ngay khi vào web -->
+<div style="background: linear-gradient(90deg, #2c2538, #4a3f5c); color: #fff; text-align: center; padding: 10px 15px; font-size: 14px; letter-spacing: 0.3px;">
+  ✨ <strong>ASTERVYN:</strong> Đầm thiết kế may đo chuẩn 3 vòng • Chăn ủ sơ sinh sợi tre Hàn Quốc (Tùy chọn hộp quà & thiệp) • Giao hàng toàn quốc 🚚
+</div>
 
     <section class="banner">
         <div class="banner-content">
@@ -794,7 +945,47 @@
                 <div>
                     <h2 id="detail-title"></h2>
                     <div id="detail-price" class="detail-price"></div>
-                    <div id="detail-desc" class="detail-desc"></div>
+
+<!-- Khung chọn gói riêng cho sản phẩm chăn/khăn ủ -->
+          <!-- Khung chọn gói riêng cho sản phẩm chăn/khăn ủ (Đưa lên trên mô tả để điện thoại thấy ngay) -->
+          <div id="baby-blanket-packages" style="display: none; margin: 12px 0; padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px; background: #f9f9f9; text-align: left; font-size: 14px; line-height: 1.5;">
+            <!-- Phần 1: Chọn kích cỡ -->
+            <div style="font-weight: bold; margin-bottom: 6px; color: #333;">Chọn kích cỡ (cm):</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed #ddd;">
+              <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                <input type="radio" name="product-size" value="80x80cm" onchange="updateBlanketOptions()"> 80x80cm
+              </label>
+              <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                <input type="radio" name="product-size" value="90x90cm" onchange="updateBlanketOptions()"> 90x90cm
+              </label>
+              <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                <input type="radio" name="product-size" value="100x100cm" checked onchange="updateBlanketOptions()"> <strong>100x100cm</strong>
+              </label>
+            </div>
+
+            <!-- Phần 2: Chọn gói sản phẩm -->
+            <div style="font-weight: bold; margin-bottom: 6px; color: #333;">Chọn gói sản phẩm:</div>
+            
+            <label style="display: block; margin-bottom: 8px; cursor: pointer;">
+              <input type="radio" name="product-package" value="255000" data-name="Gói Cơ Bản" checked onchange="updateBlanketOptions()">
+              <strong>Gói Cơ Bản (255.000đ):</strong> 01 Chăn ủ + 01 Đai thắt nơ (túi zip)
+            </label>
+
+            <label style="display: block; margin-bottom: 8px; cursor: pointer;">
+              <input type="radio" name="product-package" value="270000" data-name="Gói Quà Tặng" onchange="updateBlanketOptions()">
+              <strong>Gói Quà Tặng (270.000đ):</strong> Chăn ủ + Hộp quà & Thiệp chúc mừng
+            </label>
+
+            <label style="display: block; cursor: pointer;">
+              <input type="radio" name="product-package" value="299000" data-name="Gói Trọn Bộ Cao Cấp" onchange="updateBlanketOptions()">
+              <strong>Gói Trọn Bộ (299.000đ):</strong> Chăn ủ + Hộp quà, Thiệp + Bao tay, bao chân
+            </label>
+          </div>
+
+          <!-- Đưa phần mô tả chữ xuống bên dưới khung chọn gói -->
+          <div id="detail-desc" class="detail-desc"></div>
+
+
                 </div>
                 <div class="product-buttons">
                     <button class="btn-add" onclick="addDetailToCart(false)">Thêm vào giỏ</button>
